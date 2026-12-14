@@ -150,9 +150,6 @@ button{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
   letter-spacing:.3em; cursor:pointer}
 .main.stop{background:transparent; border:1px solid #1a2836; color:var(--text-2)}
 .sub{width:100%; margin-top:10px}
-.ask{width:100%; margin-top:18px; background:var(--bg-2); border-radius:14px; padding:18px 16px;
-  display:flex; flex-direction:column; gap:14px}
-.ask p{margin:0; font-size:13.5px; line-height:1.7; color:var(--text-2); text-align:center}
 .done-msg{margin-top:16px; font-size:13px; line-height:1.8; color:var(--text-2); text-align:center; min-height:1.8em}
 .hint{margin-top:18px; font-size:11.5px; line-height:1.75; color:var(--text-3); text-align:center}
 </style>
@@ -194,13 +191,6 @@ button{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
     <button class="main" id="tmMain">スタート</button>
     <button class="btn sub" id="tmTest">チャイムを試す</button>
 
-    <div class="ask" id="tmAsk" hidden>
-      <p id="tmAskText"></p>
-      <div class="btns">
-        <button class="btn" id="tmAskSave">記録する</button>
-        <button class="btn" id="tmAskDrop">記録しない</button>
-      </div>
-    </div>
     <div class="done-msg" id="tmDone"></div>
     <p class="hint" id="tmHint">瞑想中は画面が消えないようにしています。<br>マナーモードでもチャイムは鳴ります（音量はご確認ください）。</p>
   </section>
@@ -630,7 +620,7 @@ function start(){
   const tB = tA + cfg.med * 60000;
   const tC = tB + cfg.wake * 1000;
   run = { t0, tA, tB, tC, med: cfg.med, saved: false, chimes: [] };
-  $("tmAsk").hidden = true; $("tmDone").textContent = "";
+  $("tmDone").textContent = "";
   schedule(true);
   lockScreen();
   timer = setInterval(tick, 250);
@@ -700,7 +690,8 @@ function finish(){
   setRunning(false, true);
 }
 
-// 中止。瞑想の途中なら、ここまでを記録するか聞く
+// 中断。瞑想の途中なら、ここまでの分数をそのまま記録する
+// （30秒未満は押し間違いとみなして記録しない。30秒〜1分半は1分）
 function abort(){
   const r = run;
   clearInterval(timer); timer = null;
@@ -708,25 +699,25 @@ function abort(){
   run = null; unlockScreen();
   setRunning(false);
   const now = Date.now();
-  if(now >= r.tA && now < r.tB){
-    const min = Math.floor((now - r.tA) / 60000);
-    if(min >= 1){
-      $("tmAskText").textContent = "ここまで " + min + "分 瞑想しました。記録しますか？";
-      $("tmAsk").hidden = false;
-      $("tmAskSave").onclick = () => {
-        $("tmAsk").hidden = true; saveSession(min);
-        $("tmDone").textContent = "今日 " + todayCount() + " 回目の瞑想を記録しました。";
-      };
-      $("tmAskDrop").onclick = () => { $("tmAsk").hidden = true; };
+  if(now < r.tA){
+    $("tmDone").textContent = "瞑想の前に中断しました。";
+  }else if(now < r.tB){
+    const sec = (now - r.tA) / 1000;
+    if(sec < 30){
+      $("tmDone").textContent = "30秒未満だったので、記録はしていません。";
+    }else{
+      const min = Math.max(1, Math.round(sec / 60));
+      saveSession(min);
+      $("tmDone").textContent = min + "分で中断しました。今日 " + todayCount() + " 回目の瞑想として記録しました。";
     }
-  }else if(now >= r.tB){
+  }else{
     $("tmDone").textContent = "今日 " + todayCount() + " 回目の瞑想を記録しました。";
   }
 }
 
 function setRunning(on, keepFace){
   $("tmSet").hidden = on; $("tmTest").hidden = on; $("tmHint").hidden = on;
-  $("tmMain").textContent = on ? "中止" : "スタート";
+  $("tmMain").textContent = on ? "中断" : "スタート";
   $("tmMain").classList.toggle("stop", on);
   if(!on && !keepFace) showIdle();
 }
