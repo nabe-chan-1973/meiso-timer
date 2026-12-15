@@ -1163,6 +1163,12 @@ showCfg();
 
 /* オフラインで動くように（https か localhost のときだけ効く） */
 if("serviceWorker" in navigator && location.protocol !== "file:"){
+  // 新しい版が届いたら、その場で読み込み直す（2回開き直さなくても新しい版になる）。
+  // ただし瞑想中や絵を眺めている最中は邪魔をしないで、次に開いたときに任せる
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if(hadController && !run && !starting && !document.getElementById("vision").classList.contains("on")) location.reload();
+  });
   window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
 }
 </script>
