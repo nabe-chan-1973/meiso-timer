@@ -200,12 +200,14 @@ h2{margin:0; font-size:11px; letter-spacing:.22em; text-transform:uppercase;
 #vision.on{display:block}
 .vfill{
   position:absolute; inset:0; opacity:0;
-  background-size:cover; background-position:center; background-repeat:no-repeat;
+  /* 瞑想アプリでは絵の全体が見えるように contain（余白は黒）。切り抜いて画面いっぱいにするなら cover */
+  background-size:contain; background-position:center; background-repeat:no-repeat;
   transition:opacity 1.8s ease;          /* ★ APP.fadeMs と合わせる */
   will-change:opacity, transform;
 }
 .vfill.on{opacity:1; animation:vkb 16s ease-out forwards}
-@keyframes vkb{ from{transform:scale(1)} to{transform:scale(1.07)} }
+/* contain なので、拡大しても端が切れないよう 94% から始めて 100% で止める */
+@keyframes vkb{ from{transform:scale(.94)} to{transform:scale(1)} }
 .vhint{position:absolute; left:0; right:0; z-index:2;
   bottom:max(26px, env(safe-area-inset-bottom)); text-align:center;
   font-size:12px; letter-spacing:.12em; color:rgba(255,255,255,.4);
